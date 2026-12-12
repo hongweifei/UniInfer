@@ -56,7 +56,7 @@ cargo build -p uniinfer-worker --release --features ep-xnnpack,onnx-dynamic
 
 ## 在线目录
 
-桌面端会额外读取：
+工作台会额外读取：
 
 ```text
 https://github.com/hongweifei/UniInfer/releases/latest/download/ep-catalog.json
@@ -119,7 +119,7 @@ $env:VITIS_AI_HOME = $env:RYZEN_AI_INSTALLATION_PATH
 
 ```text
 UniInfer-Windows-x64-AMD-NPU/
-  uniinfer-desktop.exe
+  uniinfer-app.exe
   onnxruntime.dll
   Vitis AI provider DLLs
 ```

@@ -4,5 +4,5 @@
 WHISPER_DONT_GENERATE_BINDINGS = "1"
 
 [alias]
-desktop = "run --manifest-path apps/desktop/Cargo.toml"
-desktop-build = "build --manifest-path apps/desktop/Cargo.toml"
+desktop = "run --manifest-path apps/app/Cargo.toml"
+desktop-build = "build --manifest-path apps/app/Cargo.toml"

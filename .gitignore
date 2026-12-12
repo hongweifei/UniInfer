@@ -6,8 +6,8 @@ models/cache
 *.gguf
 *.safetensors
 
-/apps/desktop/gen
-/apps/desktop/target
+/apps/app/gen
+/apps/app/target
 
 # downloaded model artifacts
 /models/qwen3-0.6b/*.json

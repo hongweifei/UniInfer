@@ -161,21 +161,24 @@ fn builtin_variants(name: &str) -> Vec<String> {
         if cfg!(feature = "ep-webgpu") {
             variants.push("WebGPU".into());
         }
-    } else if name == "candle" {
-        if cfg!(any(feature = "candle-cuda", feature = "candle-metal")) {
-            variants.push("GPU".into());
-        }
-    } else if name == "llama" || name == "llama-mtmd" {
-        if cfg!(any(
+    } else if gpu_variant(name) {
+        variants.push("GPU".into());
+    }
+    variants
+}
+
+/// Whether a Candle or llama.cpp engine exposes a GPU variant in this build.
+fn gpu_variant(name: &str) -> bool {
+    match name {
+        "candle" => cfg!(any(feature = "candle-cuda", feature = "candle-metal")),
+        "llama" | "llama-mtmd" => cfg!(any(
             feature = "llama-vulkan",
             feature = "llama-cuda",
             feature = "llama-rocm",
             feature = "llama-metal"
-        )) {
-            variants.push("GPU".into());
-        }
+        )),
+        _ => false,
     }
-    variants
 }
 
 fn engine_category(name: &str) -> &'static str {

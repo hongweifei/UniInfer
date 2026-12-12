@@ -9,7 +9,11 @@ publish.workspace = true
 description = "Runtime assembly and model slots"
 
 [features]
-default = []
+# `sidecar` is the desktop transport layer: worker isolation plus the
+# llama.cpp, stable-diffusion.cpp and whisper.cpp servers. Mobile builds pass
+# `--no-default-features` and keep only in-process engines.
+default = ["sidecar"]
+sidecar = ["uniinfer-engine-set/sidecar"]
 ep-cuda = ["uniinfer-engine-set/ep-cuda"]
 ep-tensorrt = ["uniinfer-engine-set/ep-tensorrt"]
 ep-coreml = ["uniinfer-engine-set/ep-coreml"]
@@ -26,6 +30,8 @@ ep-acl = ["uniinfer-engine-set/ep-acl"]
 ep-migraphx = ["uniinfer-engine-set/ep-migraphx"]
 ep-nvrtx = ["uniinfer-engine-set/ep-nvrtx"]
 ep-xnnpack = ["uniinfer-engine-set/ep-xnnpack"]
+ep-android = ["uniinfer-engine-set/ep-android"]
+ep-ios = ["uniinfer-engine-set/ep-ios"]
 candle-cuda = ["uniinfer-engine-set/candle-cuda"]
 candle-metal = ["uniinfer-engine-set/candle-metal"]
 llama = ["uniinfer-engine-set/llama"]
@@ -40,7 +46,7 @@ onnx-dynamic = ["uniinfer-engine-set/onnx-dynamic"]
 [dependencies]
 uniinfer-core.workspace = true
 uniinfer-registry.workspace = true
-uniinfer-engine-set.workspace = true
+uniinfer-engine-set = { workspace = true, default-features = false }
 uniinfer-backend-store.workspace = true
 uniinfer-backends.workspace = true
 serde_json.workspace = true

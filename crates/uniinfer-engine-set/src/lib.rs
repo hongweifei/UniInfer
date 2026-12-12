@@ -5,7 +5,9 @@
 
 use std::sync::Arc;
 
-use uniinfer_backend_store::{BackendLauncher, BackendRuntime};
+#[cfg(feature = "sidecar")]
+use uniinfer_backend_store::BackendLauncher;
+use uniinfer_backend_store::BackendRuntime;
 use uniinfer_core::Result;
 use uniinfer_devices::DeviceInventory;
 use uniinfer_engine_candle::CandleEngine;
@@ -13,12 +15,16 @@ use uniinfer_engine_candle::CandleEngine;
 use uniinfer_engine_llama::LlamaEngine;
 #[cfg(feature = "llama-mtmd")]
 use uniinfer_engine_llama::LlamaMtmdEngine;
+#[cfg(feature = "sidecar")]
 use uniinfer_engine_llama_server::LlamaServerEngine;
 use uniinfer_engine_onnx::OnnxEngine;
+#[cfg(feature = "sidecar")]
 use uniinfer_engine_process::ProcessEngine;
+#[cfg(feature = "sidecar")]
 use uniinfer_engine_sd_server::StableDiffusionServerEngine;
 #[cfg(feature = "whisper")]
 use uniinfer_engine_whisper::WhisperEngine;
+#[cfg(feature = "sidecar")]
 use uniinfer_engine_whisper_server::WhisperServerEngine;
 use uniinfer_registry::EngineRegistry;
 
@@ -50,20 +56,20 @@ pub fn build_with_backends(
     isolate_models: bool,
     sidecars: &[uniinfer_backend_store::BackendLaunch],
 ) -> Result<EngineRegistry> {
-    #[cfg(feature = "onnx-dynamic")]
+    #[cfg(all(feature = "onnx-dynamic", feature = "sidecar"))]
     let onnx_backend = sidecars
         .iter()
         .find(|backend| backend.launcher == BackendLauncher::OnnxRuntime);
-    #[cfg(feature = "onnx-dynamic")]
+    #[cfg(all(feature = "onnx-dynamic", feature = "sidecar"))]
     if let Some(backend) = onnx_backend {
         uniinfer_engine_onnx::configure_dynamic_library(&backend.worker)?;
     }
-    #[cfg(feature = "onnx-dynamic")]
+    #[cfg(all(feature = "onnx-dynamic", feature = "sidecar"))]
     let onnx = match onnx_backend {
         Some(backend) => OnnxEngine::with_identity(&backend.family, &backend.variant),
         None => OnnxEngine::new(),
     };
-    #[cfg(not(feature = "onnx-dynamic"))]
+    #[cfg(not(all(feature = "onnx-dynamic", feature = "sidecar")))]
     let onnx = OnnxEngine::new();
     let onnx = match onnx {
         Ok(engine) => Some(engine),
@@ -104,9 +110,12 @@ pub fn build_with_backends(
     }
 
     let registry = EngineRegistry::new(inventory);
+    #[cfg(feature = "sidecar")]
     if isolate_models {
         registry.register(Arc::new(ProcessEngine::new()));
     }
+    #[cfg(not(feature = "sidecar"))]
+    let _ = isolate_models;
     if let Some(onnx) = onnx {
         registry.register(Arc::new(onnx));
     }
@@ -123,21 +132,36 @@ pub fn build_with_backends(
 }
 
 /// Register sidecars that appeared after the runtime was built. An existing
-/// family/variant pair is left untouched.
+/// family/variant pair is left untouched. Builds without the `sidecar` feature
+/// register nothing, because the platform cannot spawn inference servers.
 pub fn register_sidecars(
     registry: &EngineRegistry,
     sidecars: &[uniinfer_backend_store::BackendLaunch],
 ) {
-    let mut seen = std::collections::HashSet::new();
-    for backend in sidecars {
-        let key = (backend.family.clone(), backend.variant.to_ascii_lowercase());
-        if !seen.insert(key) {
-            continue;
+    #[cfg(feature = "sidecar")]
+    {
+        let mut seen = std::collections::HashSet::new();
+        for backend in sidecars {
+            let key = (backend.family.clone(), backend.variant.to_ascii_lowercase());
+            if !seen.insert(key) {
+                continue;
+            }
+            register_sidecar(registry, backend);
         }
-        register_sidecar(registry, backend);
+    }
+    #[cfg(not(feature = "sidecar"))]
+    {
+        let _ = registry;
+        if !sidecars.is_empty() {
+            tracing::warn!(
+                count = sidecars.len(),
+                "sidecar backends are unavailable in this build"
+            );
+        }
     }
 }
 
+#[cfg(feature = "sidecar")]
 fn register_sidecar(registry: &EngineRegistry, backend: &uniinfer_backend_store::BackendLaunch) {
     match backend.launcher {
         BackendLauncher::Worker => {

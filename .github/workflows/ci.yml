@@ -30,15 +30,47 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo check -p uniinfer-cli --features ${{ matrix.feature }}
 
-  desktop:
+  app:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --manifest-path apps/desktop/Cargo.toml --all -- --check
-      - run: cargo clippy --manifest-path apps/desktop/Cargo.toml --all-targets -- -D warnings
-      - run: cargo check --manifest-path apps/desktop/Cargo.toml
+      - run: cargo fmt --manifest-path apps/app/Cargo.toml --all -- --check
+      - run: cargo clippy --manifest-path apps/app/Cargo.toml --all-targets -- -D warnings
+      - run: cargo check --manifest-path apps/app/Cargo.toml
+
+  # 移动端没有进程与 sidecar 传输，只校验进程内引擎与 HTTP 层
+  mobile:
+    name: mobile (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: aarch64-linux-android, ep: ep-android, ndk: true }
+          - { os: macos-latest, target: aarch64-apple-ios, ep: ep-ios, ndk: false }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - uses: nttld/setup-ndk@v1
+        if: matrix.ndk
+        id: ndk
+        with:
+          ndk-version: r27c
+          add-to-path: false
+      - if: matrix.ndk
+        run: |
+          echo "CC_aarch64_linux_android=${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang" >> "$GITHUB_ENV"
+          echo "AR_aarch64_linux_android=${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar" >> "$GITHUB_ENV"
+      - run: cargo check --target ${{ matrix.target }} -p uniinfer-engine-set --no-default-features
+      - run: cargo check --target ${{ matrix.target }} -p uniinfer-api --no-default-features --features ${{ matrix.ep }}
+      - run: cargo check --target ${{ matrix.target }} -p uniinfer-devices
 
   audit:
     runs-on: ubuntu-latest

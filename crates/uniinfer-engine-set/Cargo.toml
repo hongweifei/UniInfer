@@ -9,7 +9,16 @@ publish.workspace = true
 description = "Default engine composition for UniInfer runtimes"
 
 [features]
-default = []
+# Sidecar transports spawn `llama-server`, `sd-server` and `whisper-server`
+# processes. Mobile sandboxes forbid child processes, so mobile builds disable
+# default features and keep only the in-process engines.
+default = ["sidecar"]
+sidecar = [
+    "dep:uniinfer-engine-process",
+    "dep:uniinfer-engine-llama-server",
+    "dep:uniinfer-engine-sd-server",
+    "dep:uniinfer-engine-whisper-server",
+]
 ep-cuda = ["uniinfer-engine-onnx/ep-cuda"]
 ep-tensorrt = ["uniinfer-engine-onnx/ep-tensorrt"]
 ep-coreml = ["uniinfer-engine-onnx/ep-coreml"]
@@ -26,6 +35,8 @@ ep-acl = ["uniinfer-engine-onnx/ep-acl"]
 ep-migraphx = ["uniinfer-engine-onnx/ep-migraphx"]
 ep-nvrtx = ["uniinfer-engine-onnx/ep-nvrtx"]
 ep-xnnpack = ["uniinfer-engine-onnx/ep-xnnpack"]
+ep-android = ["uniinfer-engine-onnx/ep-android"]
+ep-ios = ["uniinfer-engine-onnx/ep-ios"]
 candle-cuda = ["uniinfer-engine-candle/cuda"]
 candle-metal = ["uniinfer-engine-candle/metal"]
 llama = ["dep:uniinfer-engine-llama", "uniinfer-engine-llama/llama"]
@@ -44,10 +55,10 @@ uniinfer-registry.workspace = true
 uniinfer-backend-store.workspace = true
 tracing.workspace = true
 uniinfer-engine-onnx.workspace = true
-uniinfer-engine-process.workspace = true
-uniinfer-engine-llama-server.workspace = true
-uniinfer-engine-sd-server.workspace = true
-uniinfer-engine-whisper-server.workspace = true
+uniinfer-engine-process = { workspace = true, optional = true }
+uniinfer-engine-llama-server = { workspace = true, optional = true }
+uniinfer-engine-sd-server = { workspace = true, optional = true }
+uniinfer-engine-whisper-server = { workspace = true, optional = true }
 uniinfer-engine-candle.workspace = true
 uniinfer-engine-llama = { workspace = true, optional = true }
 uniinfer-engine-whisper = { workspace = true, optional = true }

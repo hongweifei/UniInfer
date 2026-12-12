@@ -9,7 +9,8 @@ publish.workspace = true
 description = "UniInfer command-line interface"
 
 [features]
-default = []
+default = ["sidecar"]
+sidecar = ["uniinfer-api/sidecar", "uniinfer-service/sidecar"]
 ep-cuda = ["uniinfer-api/ep-cuda"]
 ep-tensorrt = ["uniinfer-api/ep-tensorrt"]
 ep-coreml = ["uniinfer-api/ep-coreml"]
@@ -40,7 +41,7 @@ onnx-dynamic = ["uniinfer-api/onnx-dynamic"]
 uniinfer-config.workspace = true
 uniinfer-core.workspace = true
 uniinfer-model-inspect.workspace = true
-uniinfer-service.workspace = true
+uniinfer-service = { workspace = true, default-features = false }
 tokio.workspace = true
 clap.workspace = true
 anyhow.workspace = true
@@ -56,7 +57,7 @@ workspace = true
 
 [target.'cfg(windows)'.dependencies]
 # DirectML is the baseline accelerator for every Windows distribution.
-uniinfer-api = { workspace = true, features = ["ep-directml"] }
+uniinfer-api = { workspace = true, default-features = false, features = ["ep-directml"] }
 
 [target.'cfg(not(windows))'.dependencies]
-uniinfer-api.workspace = true
+uniinfer-api = { workspace = true, default-features = false }

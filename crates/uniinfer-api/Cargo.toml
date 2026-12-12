@@ -9,7 +9,8 @@ publish.workspace = true
 description = "OpenAI-compatible HTTP API"
 
 [features]
-default = []
+default = ["sidecar"]
+sidecar = ["uniinfer-service/sidecar", "uniinfer-router/sidecar"]
 ep-cuda = ["uniinfer-service/ep-cuda"]
 ep-tensorrt = ["uniinfer-service/ep-tensorrt"]
 ep-coreml = ["uniinfer-service/ep-coreml"]
@@ -26,6 +27,8 @@ ep-acl = ["uniinfer-service/ep-acl"]
 ep-migraphx = ["uniinfer-service/ep-migraphx"]
 ep-nvrtx = ["uniinfer-service/ep-nvrtx"]
 ep-xnnpack = ["uniinfer-service/ep-xnnpack"]
+ep-android = ["uniinfer-service/ep-android"]
+ep-ios = ["uniinfer-service/ep-ios"]
 candle-cuda = ["uniinfer-service/candle-cuda"]
 candle-metal = ["uniinfer-service/candle-metal"]
 llama = ["uniinfer-service/llama"]
@@ -43,8 +46,8 @@ uniinfer-devices.workspace = true
 uniinfer-config.workspace = true
 uniinfer-model-inspect.workspace = true
 uniinfer-registry.workspace = true
-uniinfer-service.workspace = true
-uniinfer-router.workspace = true
+uniinfer-service = { workspace = true, default-features = false }
+uniinfer-router = { workspace = true, default-features = false }
 uniinfer-backends.workspace = true
 uniinfer-backend-store.workspace = true
 axum.workspace = true

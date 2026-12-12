@@ -23,7 +23,7 @@ UniInfer 当前提供以下能力：
 - `/v1/images/generations` 的图像生成管线与 `onnx.diffusion` 多组件扩散，包含 capability 选择、PNG 编码与 `b64_json` 响应。
 - `/v1/realtime` 的文本与 16 kHz PCM16 音频输入、能量 VAD、ASR → 文本响应闭环。
 - `/v1/models`、`/v1/devices`、`/v1/config`、`/metrics`、会话取消与模型生命周期。
-- Tauri 2 桌面工作台：对话、多图、转写、图像生成、在线模型搜索/下载、模型管理与设置，与 HTTP API 共享同一运行时。
+- Tauri 2 工作台：对话、多图、转写、图像生成、在线模型搜索/下载、模型管理与设置，与 HTTP API 共享同一运行时；同一份前端在 Windows、macOS、Linux、Android 与 iOS 上运行。
 
 内置的 `tiny-*` ONNX 模型用于契约测试；真实模型由下载/导入流程自动生成 manifest，运行时递归探测 `models/`，无需在配置中登记。
 
@@ -116,6 +116,8 @@ flowchart TB
 | Safetensors | 视觉语言 | `candle.vision` | 已实现 |
 | GGML | Whisper 语音转写 | `whisper.ggml` | 已实现 |
 
+平台分层、移动端引擎集合与构建方式见 [docs/PLATFORMS.md](docs/PLATFORMS.md)。
+
 ### 运行配置
 
 - 设置页提供整机级「省内存 / 平衡 / 性能」预设，可调整最大驻留模型数、GPU/主机内存预留和请求超时。
@@ -199,6 +201,17 @@ cargo desktop --features ep-cuda
 cargo desktop --features candle-cuda
 cargo desktop --features llama-mtmd,llama-vulkan
 ```
+
+### 构建移动端
+
+```bash
+cargo install tauri-cli --version "^2"
+cd apps/app
+cargo tauri android init
+cargo tauri android build --no-default-features --features ep-android
+```
+
+iOS 需要 macOS 与 Xcode，使用 `cargo tauri ios init` 与 `cargo tauri ios build --no-default-features --features ep-ios`。移动端只加载 ONNX 与 Candle；ONNX Runtime 以动态库随包分发，发布前用 `cargo tauri icon` 从 1024 像素源图重新生成图标集。图标与运行库放置见 [docs/PLATFORMS.md](docs/PLATFORMS.md)。
 
 ### 启动服务
 
@@ -412,7 +425,7 @@ crates/
   uniinfer-router      会话、指标、取消
   uniinfer-api         OpenAI REST / SSE / WebSocket
   uniinfer-cli         CLI / serve
-apps/desktop           Tauri 2 桌面工作台（原生 ES modules）
+apps/app               Tauri 2 桌面与移动工作台（原生 ES modules）
 ```
 
 ## 依赖策略

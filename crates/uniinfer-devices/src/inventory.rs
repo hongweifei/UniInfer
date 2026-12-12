@@ -1,6 +1,6 @@
 //! Device discovery and registry.
 
-use uniinfer_core::{Device, DeviceBudget, DeviceClass};
+use uniinfer_core::{Device, DeviceBudget, DeviceClass, Platform};
 
 /// Devices discovered on the host.
 #[derive(Debug, Clone, Default)]
@@ -27,7 +27,7 @@ impl DeviceInventory {
                 backend: format!("cpu/{parallelism}t"),
                 memory_bytes: total_memory,
                 available_memory_bytes: available_memory,
-                unified_memory: false,
+                unified_memory: Platform::HOST.unified_memory(),
             }],
         }
     }

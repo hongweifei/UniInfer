@@ -17,7 +17,7 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
 }
 
 Push-Location $root
-cargo build --manifest-path apps/desktop/Cargo.toml --release `
+cargo build --manifest-path apps/app/Cargo.toml --release `
     --features ep-vitis,onnx-dynamic
 if ($LASTEXITCODE -ne 0) { throw "UniInfer AMD NPU 桌面端构建失败" }
 Pop-Location
@@ -25,7 +25,7 @@ Pop-Location
 $stage = Join-Path $WorkDir "UniInfer-Windows-x64-AMD-NPU"
 Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
-$exe = Join-Path $root "apps\desktop\target\release\uniinfer-desktop.exe"
+$exe = Join-Path $root "apps\app\target\release\uniinfer-app.exe"
 if (-not (Test-Path $exe)) { throw "找不到桌面端 exe：$exe" }
 Copy-Item $exe $stage
 

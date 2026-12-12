@@ -454,6 +454,7 @@ mod tests {
                 formats: vec!["gguf".into()],
                 modalities: vec!["text".into()],
                 devices: vec![DeviceClass::Gpu],
+                variants: Vec::new(),
             }],
             files: Vec::new(),
         };

@@ -9,7 +9,8 @@ publish.workspace = true
 description = "Isolated text model worker process"
 
 [features]
-default = []
+default = ["sidecar"]
+sidecar = ["uniinfer-engine-set/sidecar"]
 whisper = ["uniinfer-engine-set/whisper"]
 llama-mtmd = ["uniinfer-engine-set/llama-mtmd"]
 candle-cuda = ["uniinfer-engine-set/candle-cuda"]
@@ -39,9 +40,9 @@ ep-xnnpack = ["uniinfer-engine-set/ep-xnnpack"]
 
 [dependencies]
 uniinfer-core.workspace = true
-uniinfer-engine-set.workspace = true
+uniinfer-engine-set = { workspace = true, default-features = false }
 uniinfer-engine-process.workspace = true
-uniinfer-service.workspace = true
+uniinfer-service = { workspace = true, default-features = false }
 anyhow.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true

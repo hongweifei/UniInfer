@@ -1,6 +1,7 @@
 //! Host GPU inventory used for backend-variant compatibility hints.
 
 use sysinfo::Gpus;
+use uniinfer_core::Platform;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostGpu {
@@ -13,6 +14,9 @@ pub struct HostGpu {
 /// that happen to be compiled into this build.
 #[must_use]
 pub fn host_gpus() -> Vec<HostGpu> {
+    if !Platform::HOST.enumerates_gpus() {
+        return Vec::new();
+    }
     let Ok(gpus) = Gpus::new_with_refreshed_list() else {
         return Vec::new();
     };

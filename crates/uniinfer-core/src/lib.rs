@@ -6,6 +6,7 @@ pub mod engine;
 pub mod error;
 pub mod image_batch;
 pub mod manifest;
+pub mod platform;
 pub mod seed;
 pub mod tensor;
 
@@ -27,5 +28,6 @@ pub use manifest::{
     ModelFile, ModelFormat, ModelManifest, Operation, PipelineConfig, PipelineStep,
     PlacementConfig, Quantization, Runtime, TextConfig,
 };
+pub use platform::{Platform, TargetOs};
 pub use seed::random_seed;
 pub use tensor::{Tensor, TensorData, TensorDtype, TensorSpec};

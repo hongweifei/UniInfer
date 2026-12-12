@@ -1,0 +1,98 @@
+[workspace]
+
+[package]
+name = "uniinfer-app"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/hongweifei/UniInfer"
+publish = false
+description = "UniInfer desktop and mobile shell"
+
+[lib]
+name = "uniinfer_app"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7.4" }
+
+[features]
+# Sidecar transports spawn helper processes; mobile builds pass
+# `--no-default-features` and keep only in-process engines.
+default = ["sidecar"]
+sidecar = ["uniinfer-api/sidecar"]
+ep-cuda = ["uniinfer-api/ep-cuda"]
+ep-tensorrt = ["uniinfer-api/ep-tensorrt"]
+ep-coreml = ["uniinfer-api/ep-coreml"]
+ep-directml = ["uniinfer-api/ep-directml"]
+ep-nnapi = ["uniinfer-api/ep-nnapi"]
+ep-qnn = ["uniinfer-api/ep-qnn"]
+ep-openvino = ["uniinfer-api/ep-openvino"]
+ep-rocm = ["uniinfer-api/ep-rocm"]
+ep-vitis = ["uniinfer-api/ep-vitis"]
+ep-cann = ["uniinfer-api/ep-cann"]
+ep-webgpu = ["uniinfer-api/ep-webgpu"]
+ep-onednn = ["uniinfer-api/ep-onednn"]
+ep-acl = ["uniinfer-api/ep-acl"]
+ep-migraphx = ["uniinfer-api/ep-migraphx"]
+ep-nvrtx = ["uniinfer-api/ep-nvrtx"]
+ep-xnnpack = ["uniinfer-api/ep-xnnpack"]
+ep-android = ["uniinfer-api/ep-android"]
+ep-ios = ["uniinfer-api/ep-ios"]
+candle-cuda = ["uniinfer-api/candle-cuda"]
+candle-metal = ["uniinfer-api/candle-metal"]
+llama = ["uniinfer-api/llama"]
+llama-mtmd = ["uniinfer-api/llama-mtmd"]
+llama-vulkan = ["uniinfer-api/llama-vulkan"]
+llama-cuda = ["uniinfer-api/llama-cuda"]
+llama-rocm = ["uniinfer-api/llama-rocm"]
+llama-metal = ["uniinfer-api/llama-metal"]
+whisper = ["uniinfer-api/whisper"]
+onnx-dynamic = ["uniinfer-api/onnx-dynamic"]
+
+[target.'cfg(windows)'.dependencies]
+# DirectML is part of every Windows package; CUDA/TensorRT/OpenVINO are additive.
+uniinfer-api = { path = "../../crates/uniinfer-api", default-features = false, features = ["ep-directml"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+uniinfer-api = { path = "../../crates/uniinfer-api", default-features = false, features = ["ep-coreml", "candle-metal"] }
+
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "android", target_os = "ios"))))'.dependencies]
+uniinfer-api = { path = "../../crates/uniinfer-api", default-features = false }
+
+[target.'cfg(target_os = "android")'.dependencies]
+# NNAPI reaches the NPU and XNNPACK covers CPU; ONNX Runtime ships as a
+# dynamic library inside the APK.
+uniinfer-api = { path = "../../crates/uniinfer-api", default-features = false, features = ["ep-android", "onnx-dynamic"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+uniinfer-api = { path = "../../crates/uniinfer-api", default-features = false, features = ["ep-ios", "onnx-dynamic"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[dependencies]
+uniinfer-config = { path = "../../crates/uniinfer-config" }
+uniinfer-backend-store = { path = "../../crates/uniinfer-backend-store" }
+uniinfer-core = { path = "../../crates/uniinfer-core" }
+uniinfer-model-inspect = { path = "../../crates/uniinfer-model-inspect" }
+tauri = { version = "2.12.5" }
+tauri-plugin-dialog = "2"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "fs", "io-util", "sync", "time", "macros"] }
+serde = { version = "1.0.229", features = ["derive"] }
+hex = "0.4.3"
+getrandom = "0.4.3"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json"] }
+sha2 = "0.11.1"
+zip = "2.4.2"
+futures-util = "0.3"
+serde_json = "1"
+toml = "1.2.1"
+urlencoding = "2"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = "warn"
