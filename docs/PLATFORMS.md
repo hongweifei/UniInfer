@@ -6,7 +6,7 @@ UniInfer 在 Windows、macOS、Linux、Android 与 iOS 上使用同一套核心 
 
 ```mermaid
 flowchart TB
-    APP["apps/app<br/>Tauri 2 桌面与移动外壳"]
+    APP["apps/app<br/>Playground"]
     API["uniinfer-api<br/>loopback HTTP"]
     SVC["uniinfer-service<br/>ModelSlot / 租约"]
     SET{"uniinfer-engine-set"}
@@ -79,16 +79,15 @@ uniinfer-app         default = ["sidecar"]   透传
 - `register_sidecars` 为空操作，并对外置后端包记录一条警告。
 - `isolate_models` 不再注册 worker 引擎。
 - ONNX Runtime 只按动态库加载，不再查找已安装的后端包。
-- 外壳隐藏「后端」页，后端下载、目录拉取与归档导入命令返回平台不支持。
+- Playground 只保留对话，不再暴露后端管理入口。
 
 ## 外壳接口
 
-`api_info` 命令返回 `platform`（`desktop` 或 `mobile`）与 `sidecars` 两个字段。前端据此过滤导航与导入方式：
+`api_info` 命令返回模型网关地址与鉴权 token，以及 `platform` 字段：
 
-- 移动端隐藏一级导航「后端」，并跳过持久化视图回到该页的状态。
-- 移动端隐藏设置页与错误页的「重启应用」按钮，因为移动应用没有进程重启语义。
-- 桌面选择模型目录；移动端选择模型目录里的 `manifest.toml`，由外壳取其父目录作为模型路径。
-- 桌面窗口控制、主题与后端归档选择命令只在桌面注册。
+- 桌面注册窗口控制与主题命令；移动端不注册，页面也不显示窗口按钮。
+- 移动端隐藏「重启应用」入口，因为移动应用没有进程重启语义。
+- 对话页只调用 `/v1/models` 与 `/v1/chat/completions`；模型、后端与网关管理页通过 `/v1/models/*`、`/v1/backends` 与 `/v1/gateway/routes` 完成操作，保存的路由即时生效。
 
 ## 移动端构建
 

@@ -9,6 +9,7 @@ mod chat;
 mod config;
 mod error;
 mod extract;
+mod gateway;
 mod images;
 mod loading;
 mod manifest_api;

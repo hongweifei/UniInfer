@@ -22,10 +22,11 @@ UniInfer 当前提供以下能力：
 - ONNX Whisper / CTC 与 GGML Whisper 批量语音转写。
 - `/v1/images/generations` 的图像生成管线与 `onnx.diffusion` 多组件扩散，包含 capability 选择、PNG 编码与 `b64_json` 响应。
 - `/v1/realtime` 的文本与 16 kHz PCM16 音频输入、能量 VAD、ASR → 文本响应闭环。
+- 网关路由：按请求的 `model` 以精确名称、最长前缀或 `*` 兜底路由到本地模型或 OpenAI 兼容上游，`/v1/gateway/routes` 展示当前路由。
 - `/v1/models`、`/v1/devices`、`/v1/config`、`/metrics`、会话取消与模型生命周期。
-- Tauri 2 工作台：对话、多图、转写、图像生成、在线模型搜索/下载、模型管理与设置，与 HTTP API 共享同一运行时；同一份前端在 Windows、macOS、Linux、Android 与 iOS 上运行。
+- 桌面外壳：Playground 对话页加模型、后端、网关与设置四个管理页。模型页搜索、下载、导入、预加载、卸载、删除与设备查看；后端页安装官方引擎变体；网关页编辑路由表并即时生效；设置页调整整机资源与本地连接。同一份前端在 Windows、macOS、Linux、Android 与 iOS 上运行。
 
-内置的 `tiny-*` ONNX 模型用于契约测试；真实模型由下载/导入流程自动生成 manifest，运行时递归探测 `models/`，无需在配置中登记。
+内置的 `tiny-*` ONNX 模型用于契约测试；真实模型由 manifest 描述，运行时递归探测 `models/`，无需在配置中登记。
 
 ## 设计目标
 
@@ -118,18 +119,41 @@ flowchart TB
 
 平台分层、移动端引擎集合与构建方式见 [docs/PLATFORMS.md](docs/PLATFORMS.md)。
 
+### 网关路由
+
+```toml
+[server]
+addr = "127.0.0.1:11435"
+max_loaded_models = 1
+
+[[gateway.routes]]
+model = "gpt-4o"
+
+[[gateway.routes]]
+model = "gpt-*"
+upstream = { base_url = "https://api.openai.com/v1", api_key_env = "OPENAI_API_KEY" }
+
+[[gateway.routes]]
+model = "*"
+upstream = { base_url = "http://127.0.0.1:8080/v1", api_key = "local-key" }
+```
+
+- 匹配顺序为精确名称、最长前缀、`*`，都没有命中时继续走本地模型选择。
+- 路由省略 `upstream` 表示该名称留在本地；`api_key_env` 从环境变量取密钥，避免把密钥写进仓库。
+- 上游响应按原状态码与流式响应体透传；连接失败返回 `502 upstream_unavailable`，超时返回 `504 upstream_timeout`。
+- 示例见 [uniinfer.example.toml](uniinfer.example.toml)。
+
 ### 运行配置
 
-- 设置页提供整机级「省内存 / 平衡 / 性能」预设，可调整最大驻留模型数、GPU/主机内存预留和请求超时。
-- 每个已安装模型有独立运行配置：设备策略、优先设备、CPU 回退、层卸载、KV cache 位置与上下文长度；不同大小/格式的模型分别保存。
-- 模型配置会显示模型体积与 GPU/统一内存可用量，并给出自动层卸载、KV 放 RAM/VRAM 的建议。
+- `[server]` 的 `max_loaded_models`、`vram_reserve_mb`、`host_reserve_mb` 与各类超时控制整机资源；修改后重启生效。
+- 每个模型的设备策略、优先设备、CPU 回退、层卸载、KV cache 位置与上下文长度写在 manifest 的 `[placement]` 中。
 - 统一内存与核显（Apple Silicon、Intel/AMD iGPU）按同一个主机内存池记账；CPU+GPU 混合推理不会把同一块内存重复算成 VRAM 和 RAM，GPU 预算自动继承主机预留。
 
 ### 可下载后端
 
-- 桌面端「后端」页把内置引擎与外置 Sidecar 分开完整列出；外置后端按官方项目分组，同一项目下展示全部已安装变体。
+- `/v1/backends` 把内置引擎与外置 Sidecar 分开完整列出；外置后端按官方项目分组，同一项目下展示全部已安装变体。
 - 自动读取 `llama.cpp`、`stable-diffusion.cpp`、`whisper.cpp` 和 `ONNX Runtime` 官方 release，按变体下载并校验；`llama-server` 走 HTTP 流式适配，`sd-server` 走图像生成适配，`whisper-server` 走 ASR `/inference` 适配，ONNX Runtime 通过 `onnx-dynamic` 构建动态加载 DLL。
-- 安装到配置目录下的 `backends/`；没有全局激活状态，安装后即可在模型运行配置中选择。后端下载与模型下载共用标题栏右侧的下载弹层，支持排队、进度、取消、重试和清理。
+- 安装到配置目录下的 `backends/`；没有全局激活状态，安装后即可由模型的 `[backend]` 选择。
 - 每个模型可在 `[backend]` 中指定后端族与变体；变体为 `auto` 时按设备后端名称匹配加速变体，没有匹配时回退 CPU。内置引擎不需要下载，始终作为默认回退。
 - 官方引擎适配和内部启动描述见 [docs/BACKENDS.md](docs/BACKENDS.md)。
 
@@ -180,13 +204,19 @@ models/fetch-smolvlm2-256m.sh
 models/fetch-smolvlm2-256m-onnx.sh
 ```
 
-### 启动桌面端
+### 启动 Playground
 
 ```bash
 cargo desktop
 ```
 
-Windows 也可以双击仓库根目录的 `desktop.cmd`。
+Windows 也可以双击仓库根目录的 `desktop.cmd`。外壳在进程内启动同一个网关：
+
+- **对话**：Playground，模型选择、温度、流式输出、思考过程与停止。
+- **模型**：在线搜索 ModelScope 与 Hugging Face、变体下载、导入、预加载、卸载、删除与设备列表。
+- **后端**：列出内置引擎与可下载的官方 Sidecar 变体，支持队列、进度与校验。
+- **网关**：编辑路由表，保存后写入配置文件并立即生效。
+- **设置**：主题、对话默认值、整机资源、API 地址与 token。
 
 默认加速：
 
@@ -219,7 +249,7 @@ iOS 需要 macOS 与 Xcode，使用 `cargo tauri ios init` 与 `cargo tauri ios 
 cargo run -p uniinfer-cli -- serve
 ```
 
-服务启动时递归扫描 `models/**/manifest*.toml`，运行中新增模型可调用 `POST /v1/models/refresh` 即时发现，无需重启。桌面端下载或导入模型后会自动刷新。
+服务启动时递归扫描 `models/**/manifest*.toml`，运行中新增模型可调用 `POST /v1/models/refresh` 即时发现，无需重启。
 
 需要只服务指定模型时：
 
@@ -425,7 +455,7 @@ crates/
   uniinfer-router      会话、指标、取消
   uniinfer-api         OpenAI REST / SSE / WebSocket
   uniinfer-cli         CLI / serve
-apps/app               Tauri 2 桌面与移动工作台（原生 ES modules）
+apps/app               Tauri 2 网关 Playground（原生 ES modules）
 ```
 
 ## 依赖策略

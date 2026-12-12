@@ -671,3 +671,36 @@
 .backend-spec-label { color: var(--faint); font-size: 10.5px; }
 .backend-spec-values { color: var(--text-soft); font-size: 11.5px; line-height: 1.5; }
 .backend-engine .backend-specs { padding-top: 6px; border-top: 0; }
+
+/* Gateway route editor */
+.gateway-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gateway-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.1fr) 96px minmax(180px, 1.5fr) 108px minmax(140px, 1fr) 34px;
+  gap: 8px;
+  align-items: center;
+}
+
+.gateway-head {
+  color: var(--faint);
+  font-size: 11.5px;
+}
+
+.gateway-head span {
+  padding-left: 2px;
+}
+
+@media (max-width: 1000px) {
+  .gateway-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .gateway-head {
+    display: none;
+  }
+}

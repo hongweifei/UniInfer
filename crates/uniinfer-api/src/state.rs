@@ -36,6 +36,7 @@ pub struct AppState {
     model_load_timeout_ms: Arc<AtomicU64>,
     pub(crate) catalog: Arc<RwLock<HashMap<String, CatalogEntry>>>,
     pub(crate) backends: Arc<BackendStore>,
+    pub(crate) gateway: Arc<crate::gateway::Gateway>,
     load_lock: Arc<AsyncMutex<()>>,
 }
 
@@ -113,6 +114,7 @@ impl AppState {
             )),
             catalog: Arc::new(RwLock::new(catalog)),
             backends,
+            gateway: Arc::new(crate::gateway::Gateway::new(&config.gateway)),
             load_lock: Arc::new(AsyncMutex::new(())),
         })
     }
@@ -265,6 +267,11 @@ impl AppState {
             .set_queue_timeout(std::time::Duration::from_millis(server.queue_timeout_ms));
         self.router.set_max_loaded(server.max_loaded_models);
         self.media.set_max_loaded(server.max_loaded_models);
+    }
+
+    /// Publish a new gateway route table.
+    pub(crate) fn apply_gateway_config(&self, gateway: &uniinfer_config::GatewayConfig) {
+        self.gateway.replace(gateway);
     }
 
     pub(crate) fn has_model(&self, id: &str) -> bool {

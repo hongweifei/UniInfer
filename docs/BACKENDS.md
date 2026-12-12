@@ -4,13 +4,12 @@ UniInfer 把内置引擎与下载后端统一管理：每个内置引擎（ONNX 
 
 ## 目录
 
-桌面端「后端」页面支持：
+`/v1/backends` 与网关的配置共同支持：
 
 - 自动发现 `llama.cpp`、`stable-diffusion.cpp`、`whisper.cpp` 和 `ONNX Runtime` 的 Windows x64 官方发布变体：llama.cpp/sd.cpp 包含 CPU、Vulkan、CUDA、ROCm、SYCL、OpenVINO 等，whisper.cpp 包含 CPU/BLAS/CUDA，ONNX Runtime 当前官方 ZIP 为 CPU/CUDA 12/CUDA 13。
 - 按官方项目、版本和加速变体下载并校验，安装到 `<配置文件目录>/backends/<id>/<version>/`。
 - 卸载引擎；安装后后端即存在于列表中，供模型配置选择。
 - 同一项目的全部变体按项目分组展示；每个引擎只显示一张卡片，变体是独立下载项，CUDA 等带版本号的变体会分别保留。
-- 后端下载与在线模型下载共用标题栏右侧的下载弹层，支持排队、进度、取消、失败重试和清除记录。
 
 ## 引擎清单
 

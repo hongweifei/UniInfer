@@ -7,6 +7,7 @@ use uniinfer_service::ModelView;
 
 use crate::chat::chat;
 use crate::error::ApiError;
+use crate::extract::ApiJson;
 use crate::realtime::realtime;
 use crate::state::AppState;
 
@@ -34,6 +35,10 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/v1/backends/{id}",
             axum::routing::delete(crate::backends::remove),
+        )
+        .route(
+            "/v1/gateway/routes",
+            get(gateway_routes).put(put_gateway_routes),
         )
         .route("/v1/chat/completions", post(chat))
         .route(
@@ -82,6 +87,10 @@ async fn metrics(State(state): State<AppState>) -> Json<Value> {
         "requests": state.router.metrics(),
         "residency": state.runtime.residency(),
         "model_evictions": state.memory_evictions(),
+        "gateway": {
+            "routes": state.gateway.routes().len(),
+            "upstreams": state.gateway.upstream_count(),
+        },
     }))
 }
 
@@ -202,7 +211,7 @@ async fn models(State(state): State<AppState>) -> Json<Value> {
     if let Err(error) = state.sync_backends() {
         tracing::warn!(%error, "sync backends while listing models");
     }
-    let data = state
+    let mut data = state
         .catalog
         .read()
         .map(|catalog| {
@@ -212,7 +221,82 @@ async fn models(State(state): State<AppState>) -> Json<Value> {
                 .collect::<Vec<_>>()
         })
         .unwrap_or_default();
+    for model in state.gateway.model_names() {
+        if data
+            .iter()
+            .any(|entry| entry.get("id").and_then(Value::as_str) == Some(model.as_str()))
+        {
+            continue;
+        }
+        data.push(json!({
+            "id": model,
+            "object": "model",
+            "owned_by": "uniinfer-gateway",
+            "kind": "upstream",
+            "loaded": true,
+        }));
+    }
     Json(json!({"object": "list", "data": data}))
+}
+
+async fn gateway_routes(State(state): State<AppState>) -> Json<Value> {
+    Json(json!({"routes": gateway_route_rows(&state.gateway.routes())}))
+}
+
+async fn put_gateway_routes(
+    State(state): State<AppState>,
+    ApiJson(mut gateway): ApiJson<uniinfer_config::GatewayConfig>,
+) -> Result<Json<Value>, ApiError> {
+    let handle = state
+        .config
+        .as_ref()
+        .ok_or_else(|| ApiError::not_found("config_not_available", "server has no config file"))?;
+    let mut config = handle.snapshot().map_err(ApiError::from)?;
+    let previous = config.gateway.clone();
+    // A literal key left blank keeps the one already stored for that route.
+    for route in &mut gateway.routes {
+        let Some(upstream) = &mut route.upstream else {
+            continue;
+        };
+        if upstream.api_key.is_some() || upstream.api_key_env.is_some() {
+            continue;
+        }
+        if let Some(key) = previous
+            .routes
+            .iter()
+            .filter(|old| old.model == route.model)
+            .filter_map(|old| old.upstream.as_ref()?.api_key.clone())
+            .next()
+        {
+            upstream.api_key = Some(key);
+        }
+    }
+    gateway
+        .validate()
+        .map_err(|error| ApiError::bad_request("invalid_gateway", error.to_string()))?;
+    config.gateway = gateway.clone();
+    handle.replace(config).map_err(ApiError::from)?;
+    state.apply_gateway_config(&gateway);
+    Ok(Json(json!({
+        "saved": true,
+        "path": handle.path(),
+        "routes": gateway_route_rows(&gateway.routes),
+    })))
+}
+
+fn gateway_route_rows(routes: &[uniinfer_config::GatewayRoute]) -> Vec<Value> {
+    routes
+        .iter()
+        .map(|route| {
+            json!({
+                "model": route.model,
+                "target": if route.upstream.is_some() { "upstream" } else { "local" },
+                "base_url": route.upstream.as_ref().map(|upstream| upstream.base_url.clone()),
+                "key_source": route.upstream.as_ref().map(|upstream| upstream.key_source()),
+                "api_key_env": route.upstream.as_ref().and_then(|upstream| upstream.api_key_env.clone()),
+            })
+        })
+        .collect::<Vec<_>>()
 }
 
 async fn devices(State(state): State<AppState>) -> Json<Value> {

@@ -164,7 +164,7 @@ export function mountSettings(root, ctx) {
   root.append(h('div', { class: 'settings-view' }, h('div', { class: 'page' },
     h('div', { class: 'page-head' },
       h('h2', { text: '设置' }),
-      h('p', { text: '外观、对话默认值、运行时与本地数据。' }),
+      h('p', { text: '外观、对话默认值与运行时。模型、后端与路由在各自页面管理。' }),
     ),
     h('div', { class: 'settings-grid' },
       h('div', { class: 'settings-panel' },
@@ -232,21 +232,6 @@ export function mountSettings(root, ctx) {
             h('div', { style: 'width:140px' }, queueTimeout),
           ),
           h('div', { class: 'row', style: 'margin-top:12px' }, saveRuntimeButton),
-        ),
-        h('div', { class: 'card', attrs: { id: 'settings-data' } },
-          h('div', { class: 'section-title' }, h('h2', { text: '本地数据' })),
-          h('div', { class: 'setting-row' },
-            h('div', { class: 'setting-label' }, h('strong', { text: '对话历史' }), h('span', { text: `保存在此设备，共 ${state.conversations.length} 个会话。` })),
-            h('button', {
-              class: 'btn sm danger', type: 'button',
-              onClick: async () => {
-                if (await confirmDialog({ title: '清除对话历史？', message: '这会删除本机保存的所有对话，无法恢复。', confirmLabel: '清除', danger: true })) {
-                  ctx.clearHistory();
-                  toast('对话历史已清除', 'success');
-                }
-              },
-            }, h('span', { html: icon('trash', 14) }), h('span', { text: '清除' })),
-          ),
         ),
       ),
     ),

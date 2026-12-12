@@ -19,6 +19,8 @@ pub struct ApiConfig {
     pub vram_reserve_mb: u64,
     pub host_reserve_mb: u64,
     pub backend_dir: PathBuf,
+    /// Model-name routing applied before local selection.
+    pub gateway: uniinfer_config::GatewayConfig,
     pub config: Option<Arc<ConfigHandle>>,
 }
 
@@ -42,6 +44,7 @@ impl ApiConfig {
             vram_reserve_mb: 0,
             host_reserve_mb: 0,
             backend_dir: std::path::PathBuf::from("backends"),
+            gateway: uniinfer_config::GatewayConfig::default(),
             config: None,
         }
     }
@@ -77,6 +80,7 @@ impl ApiConfig {
             vram_reserve_mb: config.server.vram_reserve_mb,
             host_reserve_mb: config.server.host_reserve_mb,
             backend_dir,
+            gateway: config.gateway.clone(),
             config: Some(handle),
         })
     }

@@ -10,6 +10,24 @@
 
 ## 2. 路由
 
+对外只有一组 OpenAI 兼容端点。每个请求先经过网关路由，再由本地引擎路由执行。
+
+### 2.1 网关路由
+
+请求的 `model` 字段匹配配置的 `[[gateway.routes]]`：
+
+```text
+model -> 精确名称 -> 最长前缀 -> `*` 兜底 -> 本地
+```
+
+- 命中 `upstream` 的路由把请求转发到 OpenAI 兼容上游，透传状态码、响应头与流式响应体。
+- 路由省略 `upstream` 时表示该名称留在本地。
+- 没有匹配任何路由的模型名继续走本地模型选择。
+
+`/v1/gateway/routes` 列出当前路由，`/v1/models` 合并本地模型与网关中可精确请求的模型名。上游密钥来自 `api_key_env` 指向的环境变量或字面量 `api_key`。
+
+### 2.2 本地路由
+
 ```text
 manifest.runtime          onnx | candle | llama | whisper | process
 manifest.implementation   onnx.graph | onnx.pipeline | candle.text | ...

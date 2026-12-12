@@ -56,7 +56,7 @@ cargo build -p uniinfer-worker --release --features ep-xnnpack,onnx-dynamic
 
 ## 在线目录
 
-工作台会额外读取：
+网关会额外读取：
 
 ```text
 https://github.com/hongweifei/UniInfer/releases/latest/download/ep-catalog.json

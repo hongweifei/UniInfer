@@ -11,7 +11,7 @@ mod schema;
 
 pub use error::{ConfigError, Result};
 pub use handle::ConfigHandle;
-pub use schema::{ServerConfig, UniInferConfig};
+pub use schema::{GatewayConfig, GatewayRoute, ServerConfig, UniInferConfig, UpstreamConfig};
 
 impl UniInferConfig {
     /// Apply `UNIINFER_*` server overrides after file/CLI values are loaded.

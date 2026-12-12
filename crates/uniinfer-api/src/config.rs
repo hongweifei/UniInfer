@@ -51,6 +51,7 @@ pub(crate) async fn put(
         || previous.server.isolate_models != config.server.isolate_models;
     handle.replace(config.clone()).map_err(ApiError::from)?;
     state.apply_server_config(&config.server);
+    state.apply_gateway_config(&config.gateway);
     Ok(Json(json!({
         "saved": true,
         "restart_required": restart_required,

@@ -2,4 +2,21 @@
 addr = "127.0.0.1:11435"
 queue_timeout_ms = 30000
 max_body_bytes = 33554432
+max_loaded_models = 1
 # token = "change-me"
+
+# 网关路由按请求的 model 字段选择目标。
+# 未匹配任何路由的模型继续走本地模型选择。
+#
+# 精确名称优先，其次是最长前缀，最后是 `*` 兜底。
+#
+# [[gateway.routes]]
+# model = "gpt-4o"
+#
+# [[gateway.routes]]
+# model = "gpt-*"
+# upstream = { base_url = "https://api.openai.com/v1", api_key_env = "OPENAI_API_KEY" }
+#
+# [[gateway.routes]]
+# model = "*"
+# upstream = { base_url = "http://127.0.0.1:8080/v1", api_key = "local-key" }

@@ -5,7 +5,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Json;
-use axum::extract::State;
+use axum::body::Bytes;
+use axum::extract::{OriginalUri, State};
+use axum::http::HeaderMap;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use base64::Engine as _;
@@ -46,8 +48,15 @@ pub(crate) struct ImageRequest {
 
 pub(crate) async fn generate(
     State(state): State<AppState>,
-    Json(request): Json<ImageRequest>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    body: Bytes,
 ) -> Result<Response, ApiError> {
+    if let Some(response) = crate::gateway::dispatch(&state, &uri, &headers, &body).await? {
+        return Ok(response);
+    }
+    let request: ImageRequest = serde_json::from_slice(&body)
+        .map_err(|error| ApiError::bad_request("invalid_json", error.to_string()))?;
     if request.prompt.trim().is_empty() {
         return Err(ApiError::bad_request(
             "invalid_prompt",

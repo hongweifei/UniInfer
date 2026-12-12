@@ -1,7 +1,9 @@
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use axum::extract::State;
+use axum::body::Bytes;
+use axum::extract::{OriginalUri, State};
+use axum::http::HeaderMap;
 use axum::response::Response;
 use serde::Deserialize;
 use uniinfer_backends::{ChatMessage as BackendMessage, Sampling};
@@ -10,7 +12,7 @@ use uniinfer_router::PreparedText;
 use uniinfer_service::ModelSlot;
 
 use crate::error::ApiError;
-use crate::extract::ApiJson;
+use crate::gateway;
 use crate::state::AppState;
 
 mod complete;
@@ -111,8 +113,19 @@ pub(super) struct Generation {
 
 pub(crate) async fn chat(
     State(state): State<AppState>,
-    ApiJson(request): ApiJson<ChatRequest>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    body: Bytes,
 ) -> Result<Response, ApiError> {
+    if let Some(response) = gateway::dispatch(&state, &uri, &headers, &body).await? {
+        return Ok(response);
+    }
+    let request: ChatRequest = serde_json::from_slice(&body)
+        .map_err(|error| ApiError::bad_request("invalid_json", error.to_string()))?;
+    chat_local(state, request).await
+}
+
+async fn chat_local(state: AppState, request: ChatRequest) -> Result<Response, ApiError> {
     let deadline = state
         .request_timeout()
         .map(|timeout| std::time::Instant::now() + timeout);

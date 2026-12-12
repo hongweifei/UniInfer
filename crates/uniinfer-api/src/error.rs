@@ -78,6 +78,33 @@ impl ApiError {
             fallback_reason: None,
         }
     }
+
+    pub fn bad_gateway(message: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::BAD_GATEWAY,
+            code: "upstream_unavailable",
+            message: message.into(),
+            fallback_reason: None,
+        }
+    }
+
+    pub fn upstream_key_missing(message: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::INTERNAL_SERVER_ERROR,
+            code: "upstream_key_missing",
+            message: message.into(),
+            fallback_reason: None,
+        }
+    }
+
+    pub fn gateway_timeout(message: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::GATEWAY_TIMEOUT,
+            code: "upstream_timeout",
+            message: message.into(),
+            fallback_reason: None,
+        }
+    }
 }
 
 impl From<uniinfer_core::EngineError> for ApiError {
